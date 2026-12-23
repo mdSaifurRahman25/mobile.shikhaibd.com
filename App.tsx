@@ -14,9 +14,9 @@ export default function App() {
 
   useEffect(() => {
     api
-      .get<{ data?: Course[] }>("/courses")
+      .get<Course[]>("/courses")
       .then((res) => {
-        setCourses(res.data?.data ?? []);
+        setCourses(res.data.data ?? []);
         setStatusText("API Connected");
       })
       .catch(() => setStatusText("API offline (deploy/DB pending)"));
