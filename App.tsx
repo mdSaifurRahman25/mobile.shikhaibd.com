@@ -37,7 +37,7 @@ function ShikhaiMobileShell() {
         : "/courses";
       const res = await api.get<MobileCourseItem[]>(path);
       setCourses(res.data.data ?? []);
-      setStatusText("Live • Connected to Shikhai API");
+      setStatusText("Live • Connected to ShikhaiBD API");
     } catch {
       setStatusText("API offline (check EXPO_PUBLIC_API_URL)");
     }
@@ -97,7 +97,7 @@ function ShikhaiMobileShell() {
       <StatusBar style="light" />
       <View style={styles.header}>
         <Text style={styles.brand}>
-          Shikhai<Text style={styles.brandAccent}>BD</Text>
+          ShikhaiBD<Text style={styles.brandAccent}>BD</Text>
         </Text>
         <Text style={styles.status}>{statusText}</Text>
       </View>
