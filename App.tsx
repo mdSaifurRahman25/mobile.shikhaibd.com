@@ -8,11 +8,13 @@ import {
   TouchableOpacity,
   TextInput,
   ScrollView,
+  Alert,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { api } from "./src/services/api";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import type { MobileCourseItem } from "./src/types/course.types";
+import type { MobileEnrollmentItem } from "./src/types/enrollment.types";
 
 type TabKey = "courses" | "learning" | "account";
 
@@ -21,9 +23,11 @@ function ShikhaiMobileShell() {
   const [activeTab, setActiveTab] = useState<TabKey>("courses");
   const [search, setSearch] = useState("");
   const [courses, setCourses] = useState<MobileCourseItem[]>([]);
+  const [enrollments, setEnrollments] = useState<MobileEnrollmentItem[]>([]);
   const [selectedCourse, setSelectedCourse] = useState<MobileCourseItem | null>(
     null
   );
+  const [enrolling, setEnrolling] = useState(false);
   const [statusText, setStatusText] = useState("Loading courses...");
 
   const loadCourses = useCallback(async (query: string) => {
@@ -39,12 +43,54 @@ function ShikhaiMobileShell() {
     }
   }, []);
 
+  const loadEnrollments = useCallback(async () => {
+    if (!user) {
+      setEnrollments([]);
+      return;
+    }
+    try {
+      const res = await api.get<MobileEnrollmentItem[]>("/enrollments/my");
+      setEnrollments(res.data.data ?? []);
+    } catch {
+      setEnrollments([]);
+    }
+  }, [user]);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       void loadCourses(search);
     }, 250);
     return () => clearTimeout(timer);
   }, [search, loadCourses]);
+
+  useEffect(() => {
+    void loadEnrollments();
+  }, [loadEnrollments]);
+
+  const handleEnroll = async (course: MobileCourseItem) => {
+    if (!user) {
+      Alert.alert("Sign in required", "Please sign in first to enroll.");
+      return;
+    }
+    setEnrolling(true);
+    try {
+      await api.post("/enrollments", { courseId: course._id });
+      Alert.alert(
+        "Enrollment Created",
+        course.price === 0
+          ? "You are enrolled! Check My Learning."
+          : "Pending enrollment created. Complete SSLCommerz/EPS payment on web checkout."
+      );
+      await loadEnrollments();
+    } catch (err) {
+      Alert.alert(
+        "Enrollment Error",
+        err instanceof Error ? err.message : "Could not enroll."
+      );
+    } finally {
+      setEnrolling(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -128,18 +174,61 @@ function ShikhaiMobileShell() {
               enrolled
             </Text>
             <Text style={styles.detailDesc}>{selectedCourse.description}</Text>
+
+            <TouchableOpacity
+              style={[
+                styles.enrollBtn,
+                (enrolling ||
+                  selectedCourse.enrolledCount >= selectedCourse.seatLimit) &&
+                  styles.enrollBtnDisabled,
+              ]}
+              disabled={
+                enrolling ||
+                selectedCourse.enrolledCount >= selectedCourse.seatLimit
+              }
+              onPress={() => void handleEnroll(selectedCourse)}
+            >
+              <Text style={styles.logoutText}>
+                {selectedCourse.enrolledCount >= selectedCourse.seatLimit
+                  ? "Batch Full"
+                  : enrolling
+                    ? "Enrolling..."
+                    : "Enroll Now"}
+              </Text>
+            </TouchableOpacity>
           </ScrollView>
         )}
 
         {activeTab === "learning" && (
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyTitle}>My Enrolled Courses</Text>
-            <Text style={styles.emptySubtitle}>
-              {user
-                ? `Signed in as ${user.name}. Your enrolled courses will appear here.`
-                : "Sign in to view your enrolled courses and video lessons."}
-            </Text>
-          </View>
+          <FlatList
+            data={enrollments}
+            keyExtractor={(item) => item._id}
+            renderItem={({ item }) => {
+              const title =
+                typeof item.courseId === "object"
+                  ? item.courseId.title
+                  : "Course";
+              return (
+                <View style={styles.card}>
+                  <Text style={styles.cardMeta}>Status: {item.status}</Text>
+                  <Text style={styles.cardTitle}>{title}</Text>
+                  <Text style={styles.cardPrice}>
+                    {item.amount === 0 ? "Free" : `৳${item.amount}`}
+                  </Text>
+                </View>
+              );
+            }}
+            ListEmptyComponent={
+              <View style={styles.emptyBox}>
+                <Text style={styles.emptyTitle}>My Enrolled Courses</Text>
+                <Text style={styles.emptySubtitle}>
+                  {user
+                    ? `Signed in as ${user.name}. Enroll in a course to see it here.`
+                    : "Sign in to view your enrolled courses and status."}
+                </Text>
+              </View>
+            }
+          />
         )}
 
         {activeTab === "account" && (
@@ -245,7 +334,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  cardPrice: { color: "#22d3ee", fontSize: 15, fontWeight: "700" },
+  cardPrice: { color: "#22d3ee", fontSize: 15, fontWeight: "700", marginTop: 6 },
   cardSeats: { color: "#34d399", fontSize: 12 },
   detailCard: {
     padding: 16,
@@ -260,6 +349,14 @@ const styles = StyleSheet.create({
   detailPrice: { color: "#22d3ee", fontSize: 18, fontWeight: "700", marginTop: 8 },
   detailSeats: { color: "#34d399", fontSize: 13, marginTop: 4 },
   detailDesc: { color: "#d4d4d8", fontSize: 14, lineHeight: 22, marginTop: 14 },
+  enrollBtn: {
+    marginTop: 20,
+    backgroundColor: "#6366f1",
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  enrollBtnDisabled: { opacity: 0.5 },
   emptyBox: {
     padding: 20,
     borderRadius: 16,
