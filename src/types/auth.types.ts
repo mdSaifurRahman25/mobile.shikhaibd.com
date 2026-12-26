@@ -7,16 +7,20 @@ export interface AuthUser {
   role: UserRole;
   academyName?: string;
   academySlug?: string;
+  customDomain?: string;
+  subscriptionPlan?: string;
 }
 
 export interface LoginPayload {
   email: string;
   password: string;
+  /** Optional academy slug when Academy Staff (moderator/support) log in */
+  academySlug?: string;
 }
 
 export interface RegisterPayload {
   name: string;
   email: string;
   password: string;
-  role?: "student" | "instructor";
+  role?: "instructor";
 }

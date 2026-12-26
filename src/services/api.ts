@@ -1,10 +1,10 @@
 import * as SecureStore from "expo-secure-store";
 import type { ApiResponse } from "../types/common.types";
 
-const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL || "http://10.0.2.2:5000/api/v1";
+export const API_BASE_URL =
+  process.env.EXPO_PUBLIC_API_URL || "https://api.shikhaibd.com/api/v1";
 
-const TOKEN_STORAGE_KEY = "shikhai_auth_token";
+const TOKEN_STORAGE_KEY = "shikhai_owner_auth_token";
 
 export const saveAuthToken = async (token: string): Promise<void> => {
   await SecureStore.setItemAsync(TOKEN_STORAGE_KEY, token);
@@ -24,7 +24,7 @@ async function request<T>(
   body?: unknown
 ): Promise<{ data: ApiResponse<T> }> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
+  const timer = setTimeout(() => controller.abort(), 12000);
 
   try {
     const token = await getAuthToken();
