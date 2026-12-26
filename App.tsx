@@ -17,6 +17,7 @@ import { api } from "./src/services/api";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import type {
   MobileAnnouncementItem,
+  MobileExamItem,
   MobileLeadItem,
   OwnerCourseItem,
   OwnerDashboardData,
@@ -195,6 +196,8 @@ function AcademyManagerShell() {
     []
   );
 
+  const [exams, setExams] = useState<MobileExamItem[]>([]);
+
   // Quick Announcement Composer
   const [noticeCourseId, setNoticeCourseId] = useState("");
   const [noticeTitle, setNoticeTitle] = useState("");
@@ -203,10 +206,11 @@ function AcademyManagerShell() {
 
   const loadWorkspaceData = useCallback(async () => {
     try {
-      const [dashRes, annRes, leadsRes] = await Promise.allSettled([
+      const [dashRes, annRes, leadsRes, examsRes] = await Promise.allSettled([
         api.get<OwnerDashboardData>("/dashboard/instructor"),
         api.get<MobileAnnouncementItem[]>("/announcements/manage"),
         api.get<MobileLeadItem[]>("/cms/manage/leads"),
+        api.get<MobileExamItem[]>("/exams/manage"),
       ]);
 
       if (dashRes.status === "fulfilled" && dashRes.value.data.data) {
@@ -221,6 +225,9 @@ function AcademyManagerShell() {
       }
       if (leadsRes.status === "fulfilled" && leadsRes.value.data.data) {
         setLeads(leadsRes.value.data.data);
+      }
+      if (examsRes.status === "fulfilled" && examsRes.value.data.data) {
+        setExams(examsRes.value.data.data);
       }
     } finally {
       setLoading(false);
@@ -486,6 +493,70 @@ function AcademyManagerShell() {
                     </View>
                   ))
                 )}
+
+                {/* Live Exams & Model Tests Overview */}
+                <View style={[styles.sectionCard, { marginTop: 4 }]}>
+                  <Text style={styles.sectionTitle}>
+                    Exams &amp; Model Tests ({exams.length})
+                  </Text>
+                  {exams.length === 0 ? (
+                    <Text style={styles.emptyText}>
+                      No MCQ exams created yet. Create module quizzes or BCS /
+                      HSC model tests from your web dashboard.
+                    </Text>
+                  ) : (
+                    exams.map((ex) => (
+                      <View
+                        key={ex._id}
+                        style={{
+                          paddingVertical: 10,
+                          borderTopWidth: 1,
+                          borderTopColor: "#EFECE6",
+                        }}
+                      >
+                        <View style={styles.rowBetween}>
+                          <Text style={styles.categoryBadge}>
+                            {ex.mode === "model_test"
+                              ? "Model Test"
+                              : "Module Quiz"}
+                            {ex.negativeMarkingPerWrong > 0
+                              ? ` • -${ex.negativeMarkingPerWrong}`
+                              : ""}
+                          </Text>
+                          <Text
+                            style={[
+                              styles.statusBadge,
+                              {
+                                color: ex.isPublished ? "#166534" : "#92400E",
+                                backgroundColor: ex.isPublished
+                                  ? "#DCFCE7"
+                                  : "#FEF3C7",
+                              },
+                            ]}
+                          >
+                            {ex.isPublished ? "Live" : "Draft"}
+                          </Text>
+                        </View>
+                        <Text style={styles.courseTitle}>{ex.title}</Text>
+                        <View style={[styles.rowBetween, { marginTop: 6 }]}>
+                          <Text style={styles.rowSub}>
+                            {ex.questionCount ?? 0} Qs •{" "}
+                            {ex.durationMinutes > 0
+                              ? `${ex.durationMinutes} min`
+                              : "Untimed"}
+                          </Text>
+                          <Text style={styles.rowSub}>
+                            {ex.attemptCount ?? 0} attempts
+                            {typeof ex.avgScore === "number" &&
+                            (ex.attemptCount ?? 0) > 0
+                              ? ` • Avg ${ex.avgScore.toFixed(1)}`
+                              : ""}
+                          </Text>
+                        </View>
+                      </View>
+                    ))
+                  )}
+                </View>
               </View>
             )}
 

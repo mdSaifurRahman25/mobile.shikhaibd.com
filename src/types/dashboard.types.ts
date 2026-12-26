@@ -59,3 +59,17 @@ export interface MobileAnnouncementItem {
   courseId?: { _id: string; title: string } | string;
   createdAt: string;
 }
+
+export interface MobileExamItem {
+  _id: string;
+  title: string;
+  mode: "module_quiz" | "model_test";
+  category?: string;
+  durationMinutes: number;
+  negativeMarkingPerWrong: number;
+  isPublished: boolean;
+  questionCount?: number;
+  totalMarks?: number;
+  attemptCount?: number;
+  avgScore?: number;
+}
