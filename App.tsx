@@ -519,8 +519,8 @@ function AcademyManagerShell() {
                             {ex.mode === "model_test"
                               ? "Model Test"
                               : "Module Quiz"}
-                            {ex.negativeMarkingPerWrong > 0
-                              ? ` • -${ex.negativeMarkingPerWrong}`
+                            {ex.negativeMarking > 0
+                              ? ` • -${ex.negativeMarking}`
                               : ""}
                           </Text>
                           <Text
@@ -547,9 +547,9 @@ function AcademyManagerShell() {
                           </Text>
                           <Text style={styles.rowSub}>
                             {ex.attemptCount ?? 0} attempts
-                            {typeof ex.avgScore === "number" &&
+                            {typeof ex.averageScore === "number" &&
                             (ex.attemptCount ?? 0) > 0
-                              ? ` • Avg ${ex.avgScore.toFixed(1)}`
+                              ? ` • Avg ${ex.averageScore.toFixed(1)}`
                               : ""}
                           </Text>
                         </View>

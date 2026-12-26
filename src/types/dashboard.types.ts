@@ -66,10 +66,9 @@ export interface MobileExamItem {
   mode: "module_quiz" | "model_test";
   category?: string;
   durationMinutes: number;
-  negativeMarkingPerWrong: number;
+  negativeMarking: number;
   isPublished: boolean;
   questionCount?: number;
-  totalMarks?: number;
   attemptCount?: number;
-  avgScore?: number;
+  averageScore?: number;
 }
